@@ -1,0 +1,1359 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Jungle Speed — Central de Jogo</title>
+<!-- Google Fonts: Inter and Outfit -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2 family=Inter:wght@400;500;700;800&family=Outfit:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-dark: #051a0e;
+    --bg-light: #08331a;
+    --forest-green: #10b981;
+    --neon-orange: #f97316;
+    --neon-cyan: #06b6d4;
+    --bright-yellow: #facc15;
+    --rose-red: #f43f5e;
+    --glass-bg: rgba(255, 255, 255, 0.05);
+    --glass-border: rgba(255, 255, 255, 0.09);
+    --font-outfit: 'Outfit', sans-serif;
+    --font-inter: 'Inter', sans-serif;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  html, body {
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    background-color: var(--bg-dark);
+    color: #f4fbf7;
+    font-family: var(--font-inter);
+    overflow: hidden;
+  }
+
+  body {
+    background: 
+      radial-gradient(circle at 50% -10%, #15803d, transparent 60%),
+      radial-gradient(circle at 10% 100%, #14532d, transparent 50%),
+      var(--bg-dark);
+    display: flex;
+    flex-direction: column;
+  }
+
+  .screen-header {
+    background: var(--glass-bg);
+    border-bottom: 1px solid var(--glass-border);
+    backdrop-filter: blur(12px);
+    padding: 16px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    z-index: 50;
+    box-shadow: 0 4px 30px rgba(0, 0, 0, 0.3);
+  }
+
+  .logo-title {
+    font-family: var(--font-outfit);
+    font-size: 32px;
+    font-weight: 900;
+    letter-spacing: -0.01em;
+    background: linear-gradient(135deg, #10b981, #34d399, #facc15);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .logo-icon {
+    font-size: 38px;
+    filter: drop-shadow(0 0 10px rgba(16, 185, 129, 0.5));
+    animation: rotateIcon 10s infinite linear;
+  }
+
+  @keyframes rotateIcon {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+
+  .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .btn-header {
+    font-family: var(--font-outfit);
+    font-weight: 800;
+    font-size: 14px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    background: var(--glass-bg);
+    border: 1px solid var(--glass-border);
+    padding: 10px 20px;
+    border-radius: 14px;
+    color: #ffffff;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .btn-header:hover {
+    background: rgba(255, 255, 255, 0.1);
+    border-color: rgba(255, 255, 255, 0.2);
+  }
+
+  .btn-header.primary {
+    background: var(--forest-green);
+    border-color: rgba(255, 255, 255, 0.1);
+  }
+  .btn-header.primary:hover {
+    background: #059669;
+    box-shadow: 0 0 15px rgba(16, 185, 129, 0.35);
+  }
+
+  /* Split Layout */
+  .grid-layout {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 4fr 5fr;
+    gap: 24px;
+    padding: 24px;
+    min-height: 0;
+  }
+
+  /* Left Panel: Leaderboard & Decks */
+  .leaderboard-panel {
+    background: rgba(255, 255, 255, 0.02);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    border-radius: 28px;
+    display: flex;
+    flex-direction: column;
+    padding: 20px;
+    gap: 14px;
+    overflow-y: auto;
+  }
+
+  .panel-title {
+    font-family: var(--font-outfit);
+    font-size: 16px;
+    font-weight: 800;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: #a7f3d0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    padding-bottom: 10px;
+    margin: 0;
+  }
+
+  /* Leaderboard rows with FLIP transition properties */
+  .board-container {
+    flex: 1;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .player-row {
+    background: var(--glass-bg);
+    border: 1px solid var(--glass-border);
+    border-radius: 20px;
+    padding: 12px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    transition: all 0.3s cubic-bezier(0.2, 1, 0.2, 1);
+    position: relative;
+  }
+
+  .player-row.active-turn {
+    background: rgba(16, 185, 129, 0.12);
+    border-color: var(--forest-green);
+    box-shadow: 0 0 15px rgba(16, 185, 129, 0.2);
+  }
+
+  .player-row.active-turn::before {
+    content: '';
+    position: absolute;
+    left: 4px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 6px;
+    height: 60%;
+    border-radius: 3px;
+    background: var(--forest-green);
+    animation: pulseVertical 1s infinite alternate;
+  }
+
+  @keyframes pulseVertical {
+    from { opacity: 0.4; }
+    to { opacity: 1; }
+  }
+
+  .row-left {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .row-rank {
+    font-family: var(--font-outfit);
+    font-size: 20px;
+    font-weight: 900;
+    color: #6ee7b7;
+    width: 24px;
+    text-align: center;
+  }
+
+  .row-avatar {
+    font-size: 28px;
+    background: rgba(255, 255, 255, 0.08);
+    width: 48px;
+    height: 48px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 12px;
+  }
+
+  .row-name-box {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .row-name {
+    font-weight: 700;
+    font-size: 18px;
+    color: #ffffff;
+  }
+
+  .row-seq {
+    font-size: 11px;
+    color: #6ee7b7;
+    font-weight: 600;
+  }
+
+  /* Card Visual HUD in Rows */
+  .row-piles {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+  }
+
+  .pile-hud-item {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+  }
+
+  .pile-hud-label {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: #a7f3d0;
+    opacity: 0.7;
+  }
+
+  .pile-hud-val {
+    font-family: var(--font-outfit);
+    font-size: 24px;
+    font-weight: 900;
+    color: #ffffff;
+  }
+
+  .pile-hud-val.discard {
+    color: var(--bright-yellow);
+  }
+
+  /* Right Panel: Totem, Metronome and events */
+  .right-panel {
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    gap: 20px;
+    min-height: 0;
+  }
+
+  /* Event Banner */
+  .event-banner {
+    background: rgba(249, 115, 22, 0.15);
+    border: 2px solid var(--neon-orange);
+    border-radius: 20px;
+    padding: 16px;
+    text-align: center;
+    animation: pulseBanner 2s infinite alternate;
+  }
+
+  @keyframes pulseBanner {
+    from { box-shadow: 0 0 10px rgba(249, 115, 22, 0.2); }
+    to { box-shadow: 0 0 25px rgba(249, 115, 22, 0.5); }
+  }
+
+  .event-banner.color_match {
+    background: rgba(168, 85, 247, 0.15);
+    border-color: #a855f7;
+    animation: pulsePurpleBanner 2s infinite alternate;
+  }
+
+  @keyframes pulsePurpleBanner {
+    from { box-shadow: 0 0 10px rgba(168, 85, 247, 0.2); }
+    to { box-shadow: 0 0 25px rgba(168, 85, 247, 0.5); }
+  }
+
+  .event-title {
+    font-family: var(--font-outfit);
+    font-size: 20px;
+    font-weight: 900;
+    color: #ffffff;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+
+  .event-sub {
+    font-size: 14px;
+    color: #ffedd5;
+  }
+
+  /* Center Area: Metronome Totem */
+  .center-interaction-zone {
+    background: rgba(255, 255, 255, 0.01);
+    border: 1px solid rgba(255, 255, 255, 0.03);
+    border-radius: 28px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    box-shadow: inset 0 0 30px rgba(0,0,0,0.3);
+    overflow: hidden;
+  }
+
+  /* Circular Metronome Progress SVG */
+  .circular-metronome {
+    position: absolute;
+    width: min(44vh, 320px);
+    height: min(44vh, 320px);
+    transform: rotate(-90deg);
+  }
+
+  .metro-bg {
+    fill: none;
+    stroke: rgba(255, 255, 255, 0.03);
+    stroke-width: 6;
+  }
+
+  .metro-bar {
+    fill: none;
+    stroke: var(--forest-green);
+    stroke-width: 8;
+    stroke-linecap: round;
+    transition: stroke-dashoffset 0.1s linear;
+  }
+
+  /* Pulse Totem shape */
+  .central-totem-avatar {
+    width: min(34vh, 240px);
+    height: min(34vh, 240px);
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #34d399, #10b981 40%, #047857 80%);
+    box-shadow: 
+      0 0 0 10px rgba(255, 255, 255, 0.03),
+      0 20px 60px rgba(16, 185, 129, 0.35),
+      inset 0 -15px 40px rgba(0,0,0,0.4);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    z-index: 10;
+    transition: transform 0.1s, box-shadow 0.2s;
+  }
+
+  .central-totem-avatar.pulse {
+    animation: totemPulse 0.4s cubic-bezier(0.17, 0.67, 0.83, 0.67) infinite alternate;
+  }
+
+  @keyframes totemPulse {
+    from { transform: scale(1); }
+    to { transform: scale(1.05); }
+  }
+
+  .central-totem-avatar.inside-arrows-active {
+    background: radial-gradient(circle at 35% 30%, #fb923c, #f97316 40%, #c2410c 80%);
+    box-shadow: 
+      0 0 0 12px rgba(255, 255, 255, 0.05),
+      0 20px 80px rgba(249, 115, 22, 0.5),
+      inset 0 -15px 40px rgba(0,0,0,0.4);
+  }
+
+  .totem-glyph {
+    font-size: min(14vh, 100px);
+    filter: drop-shadow(0 4px 10px rgba(0,0,0,0.3));
+  }
+
+  .totem-status-text {
+    font-family: var(--font-outfit);
+    font-size: 15px;
+    font-weight: 900;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: #ffffff;
+    margin-top: 8px;
+    text-shadow: 0 2px 8px rgba(0,0,0,0.4);
+  }
+
+  /* Floating Particle Emitter (e.g. leaf emissions) */
+  .particle {
+    position: absolute;
+    pointer-events: none;
+    font-size: 24px;
+    animation: particleFloat 1.2s cubic-bezier(0.1, 0.8, 0.3, 1) forwards;
+    z-index: 5;
+  }
+
+  @keyframes particleFloat {
+    0% { transform: translateY(0) scale(0.5) rotate(0deg); opacity: 1; }
+    100% { transform: translateY(-160px) translateX(var(--tx)) scale(1.5) rotate(var(--rot)); opacity: 0; }
+  }
+
+  /* Live Logger Feed Panel */
+  .live-logger-panel {
+    background: rgba(0, 0, 0, 0.3);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    border-radius: 20px;
+    padding: 16px 20px;
+    height: 140px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .log-item {
+    font-size: 14px;
+    line-height: 1.4;
+    color: #cbd5e1;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .log-item.victory { color: #facc15; font-weight: 800; font-size: 15px; }
+  .log-item.foul { color: #f43f5e; font-weight: 700; }
+  .log-item.duel_win { color: #34d399; font-weight: 700; }
+  .log-item.event { color: #38bdf8; font-weight: 700; }
+
+  /* Giant Dispute Solver Overlay */
+  .solver-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(5, 20, 10, 0.97);
+    z-index: 100;
+    display: none;
+    flex-direction: column;
+    padding: 32px;
+  }
+
+  .solver-overlay.open {
+    display: flex;
+  }
+
+  .solver-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    padding-bottom: 16px;
+    margin-bottom: 24px;
+  }
+
+  .solver-title {
+    font-family: var(--font-outfit);
+    font-size: 28px;
+    font-weight: 900;
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .solver-body {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1fr 1.2fr;
+    gap: 40px;
+    min-height: 0;
+  }
+
+  .catalog-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    overflow-y: auto;
+    padding-right: 10px;
+  }
+
+  .catalog-card {
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    border-radius: 20px;
+    aspect-ratio: 1/1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 10px;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+  }
+
+  .catalog-card:hover {
+    background: rgba(255, 255, 255, 0.06);
+    border-color: rgba(255, 255, 255, 0.15);
+  }
+
+  .catalog-card.selected {
+    background: rgba(16, 185, 129, 0.15);
+    border-color: var(--forest-green);
+    box-shadow: 0 0 15px rgba(16, 185, 129, 0.3);
+  }
+
+  .catalog-card.selected::before {
+    content: '✓';
+    position: absolute;
+    top: 8px;
+    right: 12px;
+    font-weight: 900;
+    font-size: 16px;
+    color: var(--forest-green);
+  }
+
+  .catalog-card svg {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+
+  .analysis-pane {
+    background: rgba(255, 255, 255, 0.02);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    border-radius: 28px;
+    padding: 32px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 20px;
+    text-align: center;
+  }
+
+  .comparison-row {
+    display: flex;
+    align-items: center;
+    gap: 32px;
+    margin-bottom: 12px;
+  }
+
+  .comparison-slot {
+    width: 140px;
+    height: 140px;
+    background: rgba(0, 0, 0, 0.3);
+    border: 2px dashed rgba(255, 255, 255, 0.1);
+    border-radius: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    color: #a7f3d0;
+  }
+
+  .comparison-slot.filled {
+    background: #ffffff;
+    border: 2px solid rgba(255, 255, 255, 0.1);
+  }
+
+  .comparison-slot svg {
+    width: 90%;
+    height: 90%;
+  }
+
+  .vs-badge {
+    font-family: var(--font-outfit);
+    font-weight: 900;
+    font-size: 24px;
+    color: var(--bright-yellow);
+    background: rgba(255, 255, 255, 0.05);
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .big-verdict {
+    font-family: var(--font-outfit);
+    font-size: 32px;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    padding: 10px 32px;
+    border-radius: 16px;
+  }
+
+  .big-verdict.match {
+    background: rgba(16, 185, 129, 0.15);
+    color: #34d399;
+    border: 2px solid rgba(16, 185, 129, 0.3);
+  }
+
+  .big-verdict.foul {
+    background: rgba(244, 63, 94, 0.15);
+    color: #fb7185;
+    border: 2px solid rgba(244, 63, 94, 0.3);
+  }
+
+  .big-desc {
+    font-size: 18px;
+    color: #e2e8f0;
+    line-height: 1.6;
+    max-width: 480px;
+  }
+
+  /* Lobby stage QR display */
+  .lobby-stage {
+    position: fixed;
+    inset: 0;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 40px;
+    text-align: center;
+    background: 
+      radial-gradient(circle at 50% -20%, #15803d, transparent 65%),
+      var(--bg-dark);
+    z-index: 60;
+  }
+
+  .lobby-stage.show { display: flex; }
+
+  .lobby-qr {
+    background: #ffffff;
+    padding: 24px;
+    border-radius: 28px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4);
+    width: 280px;
+    height: 280px;
+    margin: 24px 0;
+  }
+  .lobby-qr svg {
+    width: 100%;
+    height: 100%;
+  }
+
+  .lobby-url {
+    font-family: var(--font-outfit);
+    font-size: 42px;
+    font-weight: 900;
+    background: linear-gradient(135deg, #10b981, #facc15);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .lobby-sub {
+    font-size: 20px;
+    color: #cbd5e1;
+    margin-top: 10px;
+  }
+
+  /* Victory Stage Overlay */
+  .victory-stage {
+    position: fixed;
+    inset: 0;
+    background: rgba(5, 20, 10, 0.95);
+    z-index: 80;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 40px;
+  }
+
+  .victory-stage.show { display: flex; }
+
+  .victory-badge {
+    font-size: 140px;
+    filter: drop-shadow(0 10px 20px rgba(0,0,0,0.5));
+    animation: bounceBadge 1s infinite alternate;
+  }
+
+  @keyframes bounceBadge {
+    from { transform: translateY(0); }
+    to { transform: translateY(-20px); }
+  }
+
+  .victory-title {
+    font-family: var(--font-outfit);
+    font-weight: 900;
+    font-size: 52px;
+    color: var(--bright-yellow);
+    margin: 16px 0;
+  }
+
+  .victory-winner-name {
+    font-family: var(--font-outfit);
+    font-size: 44px;
+    font-weight: 900;
+    color: #ffffff;
+  }
+
+  /* Hotkey Legend at bottom */
+  .keyboard-legend {
+    text-align: center;
+    font-size: 12px;
+    color: #a7f3d0;
+    opacity: 0.6;
+    margin-top: 10px;
+  }
+
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+  <!-- Header -->
+  <div class="screen-header">
+    <div class="logo-title">
+      <span class="logo-icon">🌀</span>
+      <span>Jungle Speed — Central</span>
+    </div>
+    <div class="header-actions">
+      <button class="btn-header" id="muteBtn">🔊 Som Ligado</button>
+      <button class="btn-header" id="disputeBtn">🔍 Resolver Disputa</button>
+      <button class="btn-header primary" id="newRoundBtn">▶ Nova Rodada</button>
+    </div>
+  </div>
+
+  <!-- Primary Game Layout -->
+  <div class="grid-layout">
+    <!-- Left Leaderboard Panel -->
+    <div class="leaderboard-panel">
+      <h2 class="panel-title">Placar de Cartas (Pilhas Físicas)</h2>
+      <div class="board-container" id="leaderboard">
+        <!-- Player rows populated dynamically -->
+      </div>
+    </div>
+
+    <!-- Right Interaction Panel -->
+    <div class="right-panel">
+      <!-- Active Event Card Alert Banner -->
+      <div class="event-banner hidden" id="eventBanner">
+        <div class="event-title" id="eventTitle">TIPO DE CARTA</div>
+        <div class="event-sub" id="eventDesc">Instruções especiais da mesa.</div>
+      </div>
+
+      <!-- Center Metronome zone -->
+      <div class="center-interaction-zone" id="centerZone">
+        <!-- Metronome tracker ring -->
+        <svg class="circular-metronome" viewBox="0 0 200 200">
+          <circle class="metro-bg" cx="100" cy="100" r="85" />
+          <circle class="metro-bar" id="metroProgress" cx="100" cy="100" r="85" stroke-dasharray="534" stroke-dashoffset="534" />
+        </svg>
+
+        <!-- Totem click zone -->
+        <div class="central-totem-avatar" id="totemAvatar">
+          <span class="totem-glyph" id="totemGlyph">🪵</span>
+          <span class="totem-status-text" id="totemStatus">AGUARDANDO</span>
+        </div>
+      </div>
+
+      <!-- Live feed logging panel -->
+      <div class="live-logger-panel" id="logFeed"></div>
+    </div>
+  </div>
+
+  <!-- Giant Dispute Solver Overlay (Unified DB comparison) -->
+  <div class="solver-overlay" id="solverOverlay">
+    <div class="solver-header">
+      <div class="solver-title">🔍 Verificador de Símbolos & Solução de Disputas</div>
+      <button class="btn-header" id="solverClose">✕ Fechar</button>
+    </div>
+    <div class="solver-body">
+      <!-- Catalog list of 12 tricky symbols -->
+      <div class="catalog-grid" id="catalogGrid"></div>
+      
+      <!-- Comparative explanation panel -->
+      <div class="analysis-pane">
+        <div class="comparison-row">
+          <div class="comparison-slot" id="slotA">Carta A</div>
+          <div class="vs-badge">VS</div>
+          <div class="comparison-slot" id="slotB">Carta B</div>
+        </div>
+        <div class="big-verdict hidden" id="bigVerdict">VERDICT</div>
+        <div class="big-desc" id="bigDesc">Selecione duas cartas na grade ao lado para fazer a verificação oficial de simetria do Jungle Speed.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Giant Lobby QR Stage -->
+  <div class="lobby-stage" id="lobbyStage">
+    <div class="logo-title" style="font-size: 64px; margin-bottom: 20px;">
+      <span class="logo-icon">🌀</span>
+      <span>JUNGLE SPEED</span>
+    </div>
+    <div class="lobby-sub" style="font-size: 28px; margin-bottom: 24px;">Escaneie o QR abaixo para conectar seu celular à mesa!</div>
+    <div class="lobby-qr" id="lobbyQr"></div>
+    <div class="lobby-sub">Ou digite no navegador:</div>
+    <div class="lobby-url" id="lobbyUrl">…</div>
+    <div class="lobby-sub" style="margin-top: 30px; font-weight: 800;">
+      👤 <span id="lobbyCount" style="color: var(--bright-yellow);">0</span> jogadores conectados no acampamento…
+    </div>
+    <div class="keyboard-legend" style="font-size: 14px; margin-top: 40px;">[Pressione Espaço ou Enter no teclado para iniciar a partida]</div>
+  </div>
+
+  <!-- Giant Victory Celebration Overlay -->
+  <div class="victory-stage" id="victoryStage">
+    <div class="victory-badge" id="vicBadge">👑</div>
+    <div class="victory-title">VITÓRIA DO ACAMPAMENTO!</div>
+    <div class="victory-winner-name" id="vicWinner">Jogador de Ouro</div>
+    <div class="lobby-sub" style="margin-top: 14px;">Esvaziou todas as suas cartas em tempo recorde! 🏆</div>
+    <button class="btn-header primary" id="vicRestartBtn" style="margin-top: 40px; font-size: 18px; padding: 14px 32px;">▶ Jogar Novamente</button>
+  </div>
+
+  <!-- Hotkey legend footer -->
+  <div class="keyboard-legend">[Atalho: Pressione Espaço / Enter para avançar turnos (Flip)]</div>
+
+<script>
+(() => {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+
+  // Symbol Catalogue DB
+  const CARD_DATA = [
+    { id: 1, name: 'Espiral Horária Verde', group: 'espiral', color: '#10b981', desc: 'Espiral de 4 voltas, sentido horário (fora para dentro).', svg: '<svg viewBox="0 0 200 200"><rect width="180" height="180" x="10" y="10" rx="20" fill="#ffffff" stroke="#10b981" stroke-width="4"/><path d="M 100 30 A 70 70 0 0 1 170 100 A 60 60 0 0 1 110 160 A 50 50 0 0 1 50 110 A 40 40 0 0 1 100 70 A 30 30 0 0 1 130 100 A 20 20 0 0 1 110 120 A 10 10 0 0 1 100 110" fill="none" stroke="#10b981" stroke-width="8" stroke-linecap="round"/></svg>' },
+    { id: 2, name: 'Espiral Anti-Horária Verde', group: 'espiral', color: '#10b981', desc: 'Espiral de 4 voltas, porém no sentido anti-horário.', svg: '<svg viewBox="0 0 200 200"><rect width="180" height="180" x="10" y="10" rx="20" fill="#ffffff" stroke="#10b981" stroke-width="4"/><path d="M 100 30 A 70 70 0 0 0 30 100 A 60 60 0 0 0 90 160 A 50 50 0 0 0 150 110 A 40 40 0 0 0 100 70 A 30 30 0 0 0 70 100 A 20 20 0 0 0 90 120 A 10 10 0 0 0 100 110" fill="none" stroke="#10b981" stroke-width="8" stroke-linecap="round"/></svg>' },
+    { id: 3, name: 'Espiral Horária Amarela', group: 'espiral', color: '#fbbf24', desc: 'Espiral de 5 voltas, sentido horário. Cor diferente.', svg: '<svg viewBox="0 0 200 200"><rect width="180" height="180" x="10" y="10" rx="20" fill="#ffffff" stroke="#fbbf24" stroke-width="4"/><path d="M 100 25 A 75 75 0 0 1 175 100 A 65 65 0 0 1 110 165 A 55 55 0 0 1 45 110 A 45 45 0 0 1 100 65 A 35 35 0 0 1 135 100 A 25 25 0 0 1 110 125 A 15 15 0 0 1 85 100 A 5 5 0 0 1 100 95" fill="none" stroke="#fbbf24" stroke-width="8" stroke-linecap="round"/></svg>' },
+    { id: 4, name: 'Estrela Roxa Aguda (Círculo)', group: 'estrela', color: '#a855f7', desc: 'Estrela de 8 pontas pontiagudas com centro circular.', svg: '<svg viewBox="0 0 200 200"><rect width="180" height="180" x="10" y="10" rx="20" fill="#ffffff" stroke="#a855f7" stroke-width="4"/><path d="M 100 35 L 120 75 L 165 75 L 130 105 L 145 150 L 100 125 L 55 150 L 70 105 L 35 75 L 80 75 Z" fill="#e9d5ff" stroke="#a855f7" stroke-width="8" stroke-linejoin="round"/><circle cx="100" cy="100" r="15" fill="#a855f7"/></svg>' },
+    { id: 5, name: 'Estrela Roxa Aguda (Losango)', group: 'estrela', color: '#a855f7', desc: 'Estrela de 8 pontas pontiagudas com centro em losango.', svg: '<svg viewBox="0 0 200 200"><rect width="180" height="180" x="10" y="10" rx="20" fill="#ffffff" stroke="#a855f7" stroke-width="4"/><path d="M 100 35 L 120 75 L 165 75 L 130 105 L 145 150 L 100 125 L 55 150 L 70 105 L 35 75 L 80 75 Z" fill="#e9d5ff" stroke="#a855f7" stroke-width="8" stroke-linejoin="round"/><path d="M 100 85 L 115 100 L 100 115 L 85 100 Z" fill="#a855f7"/></svg>' },
+    { id: 6, name: 'Estrela Roxa Arredondada', group: 'estrela', color: '#a855f7', desc: 'Estrela com pontas arredondadas e centro circular.', svg: '<svg viewBox="0 0 200 200"><rect width="180" height="180" x="10" y="10" rx="20" fill="#ffffff" stroke="#a855f7" stroke-width="4"/><path d="M 100 35 Q 115 65 140 65 Q 165 65 150 95 Q 165 125 135 125 Q 100 145 100 125 Q 100 145 65 125 Q 35 125 50 95 Q 35 65 60 65 Q 85 65 100 35 Z" fill="#e9d5ff" stroke="#a855f7" stroke-width="8" stroke-linejoin="round"/><circle cx="100" cy="100" r="15" fill="#a855f7"/></svg>' },
+    { id: 7, name: 'Tribal Listras Verticais', group: 'tribal', color: '#3b82f6', desc: 'Moldura quadrada com listras verticais e pontos decorativos.', svg: '<svg viewBox="0 0 200 200"><rect width="180" height="180" x="10" y="10" rx="20" fill="#ffffff" stroke="#3b82f6" stroke-width="4"/><rect width="100" height="100" x="50" y="50" fill="none" stroke="#3b82f6" stroke-width="8"/><line x1="75" y1="50" x2="75" y2="150" stroke="#3b82f6" stroke-width="6"/><line x1="100" y1="50" x2="100" y2="150" stroke="#3b82f6" stroke-width="6"/><line x1="125" y1="50" x2="125" y2="150" stroke="#3b82f6" stroke-width="6"/><circle cx="35" cy="35" r="8" fill="#3b82f6"/><circle cx="165" cy="35" r="8" fill="#3b82f6"/><circle cx="35" cy="165" r="8" fill="#3b82f6"/><circle cx="165" cy="165" r="8" fill="#3b82f6"/></svg>' },
+    { id: 8, name: 'Tribal Listras Horizontais', group: 'tribal', color: '#3b82f6', desc: 'Moldura quadrada idêntica, porém com listras horizontais.', svg: '<svg viewBox="0 0 200 200"><rect width="180" height="180" x="10" y="10" rx="20" fill="#ffffff" stroke="#3b82f6" stroke-width="4"/><rect width="100" height="100" x="50" y="50" fill="none" stroke="#3b82f6" stroke-width="8"/><line x1="50" y1="75" x2="150" y2="75" stroke="#3b82f6" stroke-width="6"/><line x1="50" y1="100" x2="150" y2="100" stroke="#3b82f6" stroke-width="6"/><line x1="50" y1="125" x2="150" y2="125" stroke="#3b82f6" stroke-width="6"/><circle cx="35" cy="35" r="8" fill="#3b82f6"/><circle cx="165" cy="35" r="8" fill="#3b82f6"/><circle cx="35" cy="165" r="8" fill="#3b82f6"/><circle cx="165" cy="165" r="8" fill="#3b82f6"/></svg>' },
+    { id: 9, name: 'Tribal Sem Pontos nos Cantos', group: 'tribal', color: '#3b82f6', desc: 'Moldura de listras verticais, mas sem pontos nos quatro cantos.', svg: '<svg viewBox="0 0 200 200"><rect width="180" height="180" x="10" y="10" rx="20" fill="#ffffff" stroke="#3b82f6" stroke-width="4"/><rect width="100" height="100" x="50" y="50" fill="none" stroke="#3b82f6" stroke-width="8"/><line x1="75" y1="50" x2="75" y2="150" stroke="#3b82f6" stroke-width="6"/><line x1="100" y1="50" x2="100" y2="150" stroke="#3b82f6" stroke-width="6"/><line x1="125" y1="50" x2="125" y2="150" stroke="#3b82f6" stroke-width="6"/></svg>' },
+    { id: 10, name: 'Mancha Cheia 5 Pontas', group: 'mancha', color: '#f97316', desc: 'Mancha de tinta sólida (preenchida) com 5 pontas.', svg: '<svg viewBox="0 0 200 200"><rect width="180" height="180" x="10" y="10" rx="20" fill="#ffffff" stroke="#f97316" stroke-width="4"/><path d="M 100 40 Q 115 80 150 70 Q 125 100 140 140 Q 100 120 60 140 Q 75 100 50 70 Q 85 80 100 40 Z" fill="#f97316" stroke="#f97316" stroke-width="4"/></svg>' },
+    { id: 11, name: 'Mancha Vazia 5 Pontas', group: 'mancha', color: '#f97316', desc: 'Contorno de mancha com 5 pontas, sem preenchimento.', svg: '<svg viewBox="0 0 200 200"><rect width="180" height="180" x="10" y="10" rx="20" fill="#ffffff" stroke="#f97316" stroke-width="4"/><path d="M 100 40 Q 115 80 150 70 Q 125 100 140 140 Q 100 120 60 140 Q 75 100 50 70 Q 85 80 100 40 Z" fill="none" stroke="#f97316" stroke-width="8" stroke-linejoin="round"/></svg>' },
+    { id: 12, name: 'Mancha Cheia 6 Pontas', group: 'mancha', color: '#f97316', desc: 'Mancha de tinta sólida com 6 pontas simétricas.', svg: '<svg viewBox="0 0 200 200"><rect width="180" height="180" x="10" y="10" rx="20" fill="#ffffff" stroke="#f97316" stroke-width="4"/><path d="M 100 40 Q 110 80 150 60 Q 125 100 155 135 Q 105 115 100 160 Q 95 115 45 135 Q 75 100 50 60 Q 90 80 100 40 Z" fill="#f97316" stroke="#f97316" stroke-width="4"/></svg>' },
+  ];
+
+  const PHASE = { LOBBY: 'lobby', RUNNING: 'running', ENDED: 'ended' };
+  const EVENT_TYPE = { COLOR_MATCH: 'COLOR_MATCH', FAST_GRAB: 'FAST_GRAB', ALL_FLIP: 'ALL_FLIP' };
+
+  let clockOffset = 0;
+  let curPhase = PHASE.LOBBY;
+  let roundIdSeen = -1;
+  let muted = false;
+  let state = { phase: PHASE.LOBBY, players: [], leaderboard: [], totemCenterPile: 0, isMetronomeRunning: false };
+  let selectedCatalogSymbols = [];
+
+  const estServerNow = () => Date.now() + clockOffset;
+
+  // Sound Synthesis setup
+  let audioCtx = null;
+  function initAudio() {
+    if (audioCtx) return;
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  }
+
+  function playTribalSound(type) {
+    if (muted || !audioCtx) return;
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const now = audioCtx.currentTime;
+
+    if (type === 'tick') {
+      // Wood drum hit
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(150, now);
+      osc.frequency.exponentialRampToValueAtTime(10, now + 0.15);
+      gain.gain.setValueAtTime(0.4, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.16);
+    } 
+    else if (type === 'flip') {
+      // Shaker rattle + flip
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(600, now);
+      osc.frequency.exponentialRampToValueAtTime(1500, now + 0.1);
+      gain.gain.setValueAtTime(0.15, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.13);
+    }
+    else if (type === 'gong') {
+      // Tribal metal gong
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(200, now);
+      osc.frequency.linearRampToValueAtTime(80, now + 0.8);
+      gain.gain.setValueAtTime(0.25, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.85);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.86);
+    }
+    else if (type === 'victory') {
+      // Major chord
+      const chords = [261.63, 329.63, 392.00, 523.25];
+      chords.forEach((freq, idx) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now + idx * 0.12);
+        gain.gain.setValueAtTime(0.12, now + idx * 0.12);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.8);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now + idx * 0.12);
+        osc.stop(now + 0.85);
+      });
+    }
+  }
+
+  // SSE SSE Connection
+  function connect() {
+    const es = new EventSource('/events');
+    es.onmessage = (e) => {
+      try {
+        onState(JSON.parse(e.data));
+      } catch (_) {}
+    };
+    es.onerror = () => {
+      es.close();
+      setTimeout(connect, 1500);
+    };
+  }
+
+  // QR rendering
+  const origin = location.origin;
+  $('lobbyUrl').textContent = origin.replace(/^https?:\/\//, '');
+  fetch('/qr.svg?data=' + encodeURIComponent(origin))
+    .then(r => r.text())
+    .then(svg => {
+      $('lobbyQr').innerHTML = svg;
+    });
+
+  // State Updates
+  function onState(s) {
+    if (typeof s.serverNow === 'number') clockOffset = s.serverNow - Date.now();
+    state = s;
+    const changed = s.phase !== curPhase;
+    curPhase = s.phase;
+
+    if (changed) {
+      handlePhaseTransition(s.phase, s);
+    }
+
+    // Live Feed Logs Comparison
+    if (s.roundId !== roundIdSeen) {
+      roundIdSeen = s.roundId;
+      $('logFeed').innerHTML = ''; // Clear logger
+    }
+
+    renderLogs(s.logs || []);
+    renderDashboard(s);
+  }
+
+  function handlePhaseTransition(phase, s) {
+    initAudio();
+    if (phase === PHASE.LOBBY) {
+      $('lobbyStage').classList.add('show');
+      $('victoryStage').classList.remove('show');
+      playTribalSound('gong');
+    } 
+    else if (phase === PHASE.RUNNING) {
+      $('lobbyStage').classList.remove('show');
+      $('victoryStage').classList.remove('show');
+      playTribalSound('gong');
+    } 
+    else if (phase === PHASE.ENDED) {
+      $('lobbyStage').classList.remove('show');
+      $('victoryStage').classList.add('show');
+      if (s.winner) {
+        $('vicWinner').textContent = `${s.winner.emoji} ${s.winner.name} #${s.winner.seq}`;
+        playTribalSound('victory');
+      }
+    }
+  }
+
+  // Logs rendering
+  let lastLoggedTimestamp = 0;
+  function renderLogs(logs) {
+    const feed = $('logFeed');
+    const newLogs = logs.filter(log => log.timestamp > lastLoggedTimestamp);
+    
+    if (newLogs.length > 0) {
+      newLogs.reverse().forEach(log => {
+        const item = document.createElement('div');
+        item.className = 'log-item ' + (log.type || '');
+        
+        let typeIcon = '📝';
+        if (log.type === 'victory') { typeIcon = '👑'; playTribalSound('victory'); }
+        else if (log.type === 'foul' || log.type === 'foul_punish') { typeIcon = '⚠️'; playTribalSound('gong'); }
+        else if (log.type === 'flip') { typeIcon = '🎴'; playTribalSound('flip'); }
+        else if (log.type === 'duel_win') { typeIcon = '⚔️'; }
+        else if (log.type === 'event_trigger' || log.type === 'event') { typeIcon = '✨'; }
+
+        item.innerHTML = `<span>${typeIcon}</span> <span>${log.text}</span>`;
+        feed.insertBefore(item, feed.firstChild);
+      });
+      lastLoggedTimestamp = Math.max(...logs.map(l => l.timestamp));
+    }
+  }
+
+  // Global visual rendering
+  function renderDashboard(s) {
+    $('lobbyCount').textContent = s.total || 0;
+
+    // Leaderboard Row placement using FLIP-like positions
+    const container = $('leaderboard');
+    const rows = container.querySelectorAll('.player-row');
+    const rowMap = new Map();
+    rows.forEach(r => rowMap.set(r.dataset.id, r));
+
+    container.innerHTML = '';
+    
+    s.leaderboard.forEach(p => {
+      let r = rowMap.get(p.id);
+      if (!r) {
+        r = document.createElement('div');
+        r.className = 'player-row';
+        r.dataset.id = p.id;
+      }
+      
+      r.className = 'player-row' + (p.active ? ' active-turn' : '');
+      r.innerHTML = `
+        <div class="row-left">
+          <div class="row-rank">#${p.rank}</div>
+          <div class="row-avatar">${p.emoji}</div>
+          <div class="row-name-box">
+            <span class="row-name">${p.name}</span>
+            <span class="row-seq">Nº ${p.seq}</span>
+          </div>
+        </div>
+        <div class="row-piles">
+          <div class="pile-hud-item">
+            <span class="pile-hud-label">Draw Deck</span>
+            <span class="pile-hud-val">${p.cards}</span>
+          </div>
+          <div class="pile-hud-item">
+            <span class="pile-hud-label">Descarte</span>
+            <span class="pile-hud-val discard">${p.discardPile}</span>
+          </div>
+        </div>
+      `;
+      container.appendChild(r);
+    });
+
+    // Special Event alerts
+    if (s.activeEvent) {
+      $('eventBanner').classList.remove('hidden');
+      if (s.activeEvent === EVENT_TYPE.COLOR_MATCH) {
+        $('eventBanner').className = 'event-banner color_match';
+        $('eventTitle').textContent = '⚡ FLECHAS COLORIDAS ATIVAS!';
+        $('eventDesc').textContent = 'Duelos agora são fechados por cores idênticas, ignorando a diferença de símbolos!';
+      } else if (s.activeEvent === EVENT_TYPE.FAST_GRAB) {
+        $('eventBanner').className = 'event-banner';
+        $('eventTitle').textContent = '🎯 FLECHAS PARA DENTRO!';
+        $('eventDesc').textContent = 'Corrida rápida ao totem! Quem pegar primeiro coloca sua pilha de descarte sob o totem central!';
+      }
+    } else {
+      $('eventBanner').classList.add('hidden');
+    }
+
+    // Totem State Pulse
+    const totem = $('totemAvatar');
+    const status = $('totemStatus');
+    
+    if (s.phase === PHASE.RUNNING) {
+      if (s.activeEvent === EVENT_TYPE.FAST_GRAB) {
+        totem.className = 'central-totem-avatar inside-arrows-active pulse';
+        status.textContent = 'PEGUE O TOTEM!';
+        $('totemGlyph').textContent = '⚡';
+        spawnLeaves();
+      } else {
+        totem.className = 'central-totem-avatar' + (s.isMetronomeRunning ? ' pulse' : '');
+        status.textContent = s.isMetronomeRunning ? 'METRÔNOMO ATIVO' : 'RODANDO';
+        $('totemGlyph').textContent = '🪵';
+      }
+    } else {
+      totem.className = 'central-totem-avatar';
+      status.textContent = 'AGUARDANDO';
+      $('totemGlyph').textContent = '🪵';
+    }
+  }
+
+  // Spawn visual particles
+  function spawnLeaves() {
+    if (Math.random() > 0.4) return;
+    const zone = $('centerZone');
+    const leaves = ['🍃', '🌿', '🌱', '✨'];
+    const p = document.createElement('div');
+    p.className = 'particle';
+    p.textContent = leaves[Math.floor(Math.random() * leaves.length)];
+    
+    const offsetLeft = Math.random() * 80 - 40;
+    p.style.left = `calc(50% + ${offsetLeft}px)`;
+    p.style.top = '50%';
+    p.style.setProperty('--tx', `${(Math.random() * 160 - 80)}px`);
+    p.style.setProperty('--rot', `${(Math.random() * 360)}deg`);
+    
+    zone.appendChild(p);
+    setTimeout(() => p.remove(), 1200);
+  }
+
+  // Metronome Progress Loop via Animation Frames
+  function updateMetronomeProgress() {
+    if (state.phase === PHASE.RUNNING && state.isMetronomeRunning && state.lastFlipAt) {
+      const remain = Math.max(0, estServerNow() - state.lastFlipAt);
+      const pct = Math.min(1, remain / state.metronomeIntervalMs);
+      
+      const dash = 534 - (pct * 534);
+      $('metroProgress').style.strokeDashoffset = dash;
+
+      // Tick audio cue
+      const tickCadence = state.metronomeIntervalMs / 4;
+      const tickSec = Math.floor(remain / tickCadence);
+      if (this.lastTickSec !== tickSec && tickSec > 0 && pct < 0.9) {
+        this.lastTickSec = tickSec;
+        playTribalSound('tick');
+      }
+    } else {
+      $('metroProgress').style.strokeDashoffset = 534;
+    }
+    requestAnimationFrame(updateMetronomeProgress);
+  }
+
+  // Interactivity clicks
+  $('muteBtn').addEventListener('click', () => {
+    muted = !muted;
+    $('muteBtn').textContent = muted ? '🔇 Som Mutado' : '🔊 Som Ligado';
+    initAudio();
+  });
+
+  // Dispute / Catalog Solver Trigger
+  $('disputeBtn').addEventListener('click', () => {
+    initAudio();
+    $('solverOverlay').classList.add('open');
+  });
+
+  $('solverClose').addEventListener('click', () => {
+    $('solverOverlay').classList.remove('open');
+    clearCatalogSelection();
+  });
+
+  function clearCatalogSelection() {
+    selectedCatalogSymbols = [];
+    document.querySelectorAll('.catalog-card').forEach(c => c.classList.remove('selected'));
+    $('slotA').className = 'comparison-slot';
+    $('slotA').innerHTML = 'Carta A';
+    $('slotB').className = 'comparison-slot';
+    $('slotB').innerHTML = 'Carta B';
+    $('bigVerdict').classList.add('hidden');
+    $('bigDesc').textContent = 'Selecione duas cartas na grade ao lado para fazer a verificação oficial de simetria do Jungle Speed.';
+  }
+
+  // Populate screen catalog
+  const grid = $('catalogGrid');
+  CARD_DATA.forEach(c => {
+    const card = document.createElement('div');
+    card.className = 'catalog-card';
+    card.innerHTML = c.svg;
+    card.addEventListener('click', () => {
+      playTribalSound('tick');
+      if (card.classList.contains('selected')) {
+        card.classList.remove('selected');
+        selectedCatalogSymbols = selectedCatalogSymbols.filter(id => id !== c.id);
+      } else {
+        if (selectedCatalogSymbols.length >= 2) {
+          const oldestId = selectedCatalogSymbols.shift();
+          const items = document.querySelectorAll('.catalog-card');
+          const idx = CARD_DATA.findIndex(x => x.id === oldestId);
+          if (idx !== -1) items[idx].classList.remove('selected');
+        }
+        card.classList.add('selected');
+        selectedCatalogSymbols.push(c.id);
+      }
+      resolveBigComparison();
+    });
+    grid.appendChild(card);
+  });
+
+  function resolveBigComparison() {
+    const slots = [$('slotA'), $('slotB')];
+    slots.forEach((s, idx) => {
+      const id = selectedCatalogSymbols[idx];
+      if (id) {
+        const c = CARD_DATA.find(x => x.id === id);
+        s.className = 'comparison-slot filled';
+        s.innerHTML = c.svg;
+      } else {
+        s.className = 'comparison-slot';
+        s.innerHTML = `Carta ${idx === 0 ? 'A' : 'B'}`;
+      }
+    });
+
+    if (selectedCatalogSymbols.length < 2) {
+      $('bigVerdict').classList.add('hidden');
+      if (selectedCatalogSymbols.length === 1) {
+        const c = CARD_DATA.find(x => x.id === selectedCatalogSymbols[0]);
+        $('bigDesc').textContent = `Você selecionou "${c.name}". Escolha outra para comparar.`;
+      } else {
+        $('bigDesc').textContent = 'Selecione duas cartas na grade ao lado para fazer a verificação oficial de simetria do Jungle Speed.';
+      }
+      return;
+    }
+
+    const id1 = selectedCatalogSymbols[0];
+    const id2 = selectedCatalogSymbols[1];
+    const c1 = CARD_DATA.find(x => x.id === id1);
+    const c2 = CARD_DATA.find(x => x.id === id2);
+
+    let match = false;
+    let feedback = '';
+
+    if (id1 === id2) {
+      match = true;
+      feedback = 'Você selecionou a mesma carta! Símbolos idênticos combinam perfeitamente!';
+    } else if (c1.group !== c2.group) {
+      match = false;
+      feedback = `ERREI! Símbolos de famílias totalmente diferentes (${c1.group.toUpperCase()} vs ${c2.group.toUpperCase()}). Absolutamente SEM MATCH!`;
+    } else {
+      // Tricky groups
+      if (c1.group === 'espiral') {
+        if (id1 + id2 === 3) { // 1 & 2
+          feedback = 'FALSA PISTA CRÍTICA! Ambas têm 4 voltas, mas a Verde 1 gira no sentido HORÁRIO e a Verde 2 gira no sentido ANTI-HORÁRIO! Elas são reflexos opostos, não um match!';
+        } else if (id1 + id2 === 4) { // 1 & 3
+          feedback = 'FALSA PISTA DETECTADA! A Espiral Verde (Carta 1) possui apenas 4 voltas, enquanto a Amarela (Carta 3) possui 5 voltas completas! Cores e contagens divergentes!';
+        } else {
+          feedback = 'FALSA PISTA! As espirais diferem em voltas e direção de rotação.';
+        }
+      } 
+      else if (c1.group === 'estrela') {
+        if (id1 + id2 === 9) { // 4 & 5
+          feedback = 'FALSA PISTA DE CENTRO! Ambas possuem as mesmas pontas afiadas de 8 pontas, mas a Carta 4 tem um CÍRCULO no centro e a Carta 5 tem um LOSANGO central!';
+        } else if (id1 + id2 === 10) { // 4 & 6
+          feedback = 'FALSA PISTA DE PONTA! Ambas as estrelas possuem o mesmo centro circular, mas a Carta 4 tem pontas AGUDAS (cortantes) e a Carta 6 tem pontas ARREDONDADAS (ondas)!';
+        } else {
+          feedback = 'FALSA PISTA! As estrelas têm pontas e centros decorativos diferentes.';
+        }
+      }
+      else if (c1.group === 'tribal') {
+        if (id1 + id2 === 15) { // 7 & 8
+          feedback = 'FALSA PISTA DE LINHA! A Carta 7 possui listras VERTICAIS internas, enquanto a Carta 8 tem listras HORIZONTAIS! Não combinam!';
+        } else if (id1 + id2 === 16) { // 7 & 9
+          feedback = 'FALSA PISTA DE CANTO! A Carta 7 possui quatro círculos decorativos azuis nos cantos da moldura externa; a Carta 9 é lisa nos cantos e sem pontos!';
+        } else {
+          feedback = 'FALSA PISTA! Molduras diferentes.';
+        }
+      }
+      else if (c1.group === 'mancha') {
+        if (id1 + id2 === 21) { // 10 & 11
+          feedback = 'FALSA PISTA DE PREENCHIMENTO! Ambas têm 5 pontas, mas a Mancha 10 é sólida (CHEIA) e a Mancha 11 é vazia (apenas o CONTORNO)!';
+        } else if (id1 + id2 === 22) { // 10 & 12
+          feedback = 'FALSA PISTA DE CONTAGEM! A Mancha 10 possui 5 pontas simétricas, enquanto a Mancha 12 possui 6 pontas completas! Conte com precisão antes de tocar!';
+        } else {
+          feedback = 'FALSA PISTA! Diferem em preenchimento e pontas.';
+        }
+      }
+    }
+
+    $('bigVerdict').classList.remove('hidden');
+    if (match) {
+      $('bigVerdict').className = 'big-verdict match';
+      $('bigVerdict').textContent = '✅ É MATCH LEGÍTIMO!';
+      $('bigDesc').textContent = feedback;
+    } else {
+      $('bigVerdict').className = 'big-verdict foul';
+      $('bigVerdict').textContent = '❌ MISTAKE / FALSA PISTA!';
+      $('bigDesc').textContent = feedback;
+      playTribalSound('foul');
+    }
+  }
+
+  // Keyboard trigger quick-flip turn & match starts
+  document.addEventListener('keydown', async (e) => {
+    if (e.code === 'Space' || e.key === 'Enter') {
+      e.preventDefault();
+      initAudio();
+      
+      if (curPhase === PHASE.LOBBY) {
+        // Start game
+        try {
+          await fetch('/admin/setup', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'x-admin-token': 'dev' },
+            body: JSON.stringify({}),
+          });
+        } catch (err) {}
+      } else if (curPhase === PHASE.RUNNING) {
+        // Quick flip manual active card
+        try {
+          await fetch('/admin/next-turn', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'x-admin-token': 'dev' },
+          });
+        } catch (err) {}
+      }
+    }
+  });
+
+  // Setup header buttons trigger
+  $('newRoundBtn').addEventListener('click', async () => {
+    initAudio();
+    try {
+      await fetch('/admin/setup', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-admin-token': 'dev' },
+        body: JSON.stringify({}),
+      });
+    } catch (err) {}
+  });
+
+  $('vicRestartBtn').addEventListener('click', async () => {
+    initAudio();
+    try {
+      await fetch('/admin/reset', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-admin-token': 'dev' },
+      });
+    } catch (err) {}
+  });
+
+  // Boot
+  connect();
+  updateMetronomeProgress();
+})();
+</script>
+</body>
+</html>

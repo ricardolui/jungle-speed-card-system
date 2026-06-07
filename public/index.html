@@ -1,0 +1,1207 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+<meta name="theme-color" content="#063e26" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<title>Jungle Speed — Assistente de Jogo</title>
+<!-- Google Fonts: Inter and Outfit -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700;800&family=Outfit:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-dark: #052416;
+    --bg-light: #0d462c;
+    --forest-green: #10b981;
+    --neon-orange: #f97316;
+    --neon-cyan: #06b6d4;
+    --bright-yellow: #facc15;
+    --rose-red: #f43f5e;
+    --glass-bg: rgba(255, 255, 255, 0.05);
+    --glass-border: rgba(255, 255, 255, 0.09);
+    --font-outfit: 'Outfit', sans-serif;
+    --font-inter: 'Inter', sans-serif;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bot: env(safe-area-inset-bottom, 0px);
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    background-color: var(--bg-dark);
+    color: #f4fbf7;
+    font-family: var(--font-inter);
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+
+  body {
+    background: 
+      radial-gradient(circle at 50% -20%, #15803d, transparent 65%),
+      radial-gradient(circle at 10% 100%, #1e3a1e, transparent 50%),
+      var(--bg-dark);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  .app-container {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    padding: calc(16px + var(--safe-top)) 18px calc(16px + var(--safe-bot));
+    gap: 16px;
+    min-height: 0;
+  }
+
+  /* Header / Profile Card */
+  .profile-card {
+    background: var(--glass-bg);
+    border: 1px solid var(--glass-border);
+    border-radius: 24px;
+    padding: 14px 18px;
+    backdrop-filter: blur(12px);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.25);
+  }
+
+  .profile-info {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .profile-avatar {
+    font-size: 38px;
+    background: rgba(255, 255, 255, 0.1);
+    width: 60px;
+    height: 60px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 18px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  }
+
+  .profile-details {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .profile-subtitle {
+    font-size: 11px;
+    letter-spacing: 0.15em;
+    color: #a7f3d0;
+    text-transform: uppercase;
+    font-weight: 700;
+  }
+
+  .profile-name-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .profile-name {
+    font-family: var(--font-outfit);
+    font-size: clamp(20px, 5.5vw, 26px);
+    font-weight: 900;
+    background: linear-gradient(135deg, #a7f3d0, #34d399, #6ee7b7);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .edit-btn {
+    background: none;
+    border: none;
+    color: #a7f3d0;
+    cursor: pointer;
+    font-size: 16px;
+    padding: 4px;
+    display: flex;
+    align-items: center;
+    transition: transform 0.2s;
+  }
+  .edit-btn:active { transform: scale(1.2); }
+
+  .profile-seq {
+    color: #6ee7b7;
+    font-weight: 800;
+    font-size: 15px;
+  }
+
+  /* Card Display Area */
+  .gameplay-area {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    align-items: center;
+    justify-content: center;
+    min-height: 0;
+  }
+
+  /* 3D Styled Card Piles */
+  .pile-wrapper {
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    border-radius: 24px;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px;
+    position: relative;
+    box-shadow: inset 0 2px 10px rgba(0,0,0,0.2);
+  }
+
+  .pile-title {
+    font-family: var(--font-outfit);
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #a7f3d0;
+    margin-bottom: 10px;
+  }
+
+  /* 3D Card Stack visual simulation */
+  .card-3d-stack {
+    width: min(34vw, 120px);
+    aspect-ratio: 5/7;
+    position: relative;
+    margin: 20px 0;
+  }
+
+  .card-layer {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    border-radius: 12px;
+    border: 2px solid rgba(167, 243, 208, 0.25);
+    background: linear-gradient(135deg, #10b981, #047857);
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+    transition: transform 0.2s ease, opacity 0.2s ease;
+  }
+
+  /* Decorate card layers to look tribal */
+  .card-layer::after {
+    content: '🌀';
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+    opacity: 0.2;
+  }
+
+  .pile-count-hud {
+    font-family: var(--font-outfit);
+    font-size: clamp(32px, 8vw, 48px);
+    font-weight: 900;
+    line-height: 1;
+    color: #ffffff;
+    text-shadow: 0 4px 12px rgba(0,0,0,0.3);
+  }
+
+  /* Discard pile styling */
+  .discard-pile .card-layer {
+    background: linear-gradient(135deg, #1e293b, #0f172a);
+    border: 2px solid rgba(255, 255, 255, 0.15);
+  }
+  .discard-pile .card-layer::after {
+    content: '🃏';
+  }
+
+  /* Active Flip State glow on whole pile */
+  .pile-wrapper.active-turn {
+    background: rgba(16, 185, 129, 0.08);
+    border: 1px solid rgba(16, 185, 129, 0.4);
+    box-shadow: 0 0 24px rgba(16, 185, 129, 0.2);
+    animation: pulseActive 1.5s infinite;
+  }
+
+  @keyframes pulseActive {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.02); }
+    100% { transform: scale(1); }
+  }
+
+  /* Active turn banner */
+  .turn-banner {
+    background: linear-gradient(90deg, transparent, rgba(16, 185, 129, 0.15), transparent);
+    color: #6ee7b7;
+    font-family: var(--font-outfit);
+    text-transform: uppercase;
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: 0.18em;
+    text-align: center;
+    padding: 8px;
+    border-radius: 12px;
+    margin-top: 2px;
+    animation: textPulse 1s infinite alternate;
+  }
+
+  @keyframes textPulse {
+    from { opacity: 0.6; }
+    to { opacity: 1; }
+  }
+
+  /* Primary Action Buttons */
+  .action-deck {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .primary-action-btn {
+    font-family: var(--font-outfit);
+    font-weight: 900;
+    font-size: 18px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    border: none;
+    border-radius: 20px;
+    padding: 18px;
+    color: #ffffff;
+    cursor: pointer;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+    transition: transform 0.1s ease, filter 0.2s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+  }
+
+  .primary-action-btn:active {
+    transform: scale(0.96);
+  }
+
+  .primary-action-btn.disabled {
+    filter: grayscale(0.8) brightness(0.5);
+    pointer-events: none;
+    box-shadow: none;
+  }
+
+  /* Colors for primary actions */
+  .btn-totem-grab {
+    background: linear-gradient(135deg, #059669, #10b981);
+    box-shadow: 0 6px 20px rgba(16, 185, 129, 0.35);
+  }
+
+  .btn-totem-grab.inside-arrows-active {
+    background: linear-gradient(135deg, #ea580c, #f97316);
+    box-shadow: 0 6px 25px rgba(249, 115, 22, 0.5);
+    animation: grabPulse 1s infinite alternate;
+  }
+
+  @keyframes grabPulse {
+    0% { transform: scale(1); box-shadow: 0 6px 20px rgba(249, 115, 22, 0.4); }
+    100% { transform: scale(1.03); box-shadow: 0 6px 30px rgba(249, 115, 22, 0.7); }
+  }
+
+  .btn-foul {
+    background: linear-gradient(135deg, #991b1b, #dc2626);
+    box-shadow: 0 6px 20px rgba(220, 38, 38, 0.3);
+    font-size: 15px;
+    padding: 14px;
+  }
+
+  /* Dispute Solver Trigger Drawer Toggle */
+  .solver-trigger {
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 16px;
+    padding: 12px;
+    text-align: center;
+    font-family: var(--font-outfit);
+    font-weight: 700;
+    font-size: 14px;
+    color: #a7f3d0;
+    cursor: pointer;
+    backdrop-filter: blur(8px);
+    transition: background 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+
+  .solver-trigger:active {
+    background: rgba(255, 255, 255, 0.1);
+  }
+
+  /* Overlay sliding Dispute Solver Drawer */
+  .drawer {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 86vh;
+    background: rgba(5, 24, 15, 0.96);
+    border-top: 2px solid rgba(16, 185, 129, 0.3);
+    border-top-left-radius: 32px;
+    border-top-right-radius: 32px;
+    box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.6);
+    z-index: 100;
+    display: flex;
+    flex-direction: column;
+    transform: translateY(100%);
+    transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+    padding: 16px;
+  }
+
+  .drawer.open {
+    transform: translateY(0);
+  }
+
+  .drawer-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: 12px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    margin-bottom: 12px;
+  }
+
+  .drawer-title {
+    font-family: var(--font-outfit);
+    font-size: 18px;
+    font-weight: 900;
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .drawer-close {
+    background: rgba(255,255,255,0.08);
+    border: none;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    color: #ffffff;
+    font-size: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+
+  /* Symbol Catalog Grid */
+  .grid-container {
+    flex: 1;
+    overflow-y: auto;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    padding-bottom: 20px;
+    min-height: 0;
+  }
+
+  .symbol-card {
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    border-radius: 16px;
+    aspect-ratio: 1/1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 6px;
+    cursor: pointer;
+    transition: transform 0.2s, background 0.2s, border-color 0.2s;
+    position: relative;
+  }
+
+  .symbol-card:active {
+    transform: scale(0.95);
+  }
+
+  .symbol-card.selected {
+    background: rgba(16, 185, 129, 0.15);
+    border-color: var(--forest-green);
+    box-shadow: 0 0 12px rgba(16, 185, 129, 0.3);
+  }
+
+  .symbol-card.selected::before {
+    content: '✓';
+    position: absolute;
+    top: 4px;
+    right: 6px;
+    font-weight: 900;
+    font-size: 12px;
+    color: var(--forest-green);
+  }
+
+  .symbol-card svg {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+
+  /* Compare Bar at bottom of drawer */
+  .compare-banner {
+    background: rgba(0, 0, 0, 0.4);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 20px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    text-align: center;
+  }
+
+  .compare-title {
+    font-size: 12px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #a7f3d0;
+    font-weight: 700;
+  }
+
+  .compare-desc {
+    font-size: 13px;
+    color: #e2e8f0;
+    line-height: 1.4;
+  }
+
+  .compare-verdict {
+    font-family: var(--font-outfit);
+    font-size: 18px;
+    font-weight: 900;
+    padding: 6px;
+    border-radius: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  .verdict-match {
+    background: rgba(16, 185, 129, 0.15);
+    color: #34d399;
+    border: 1px solid rgba(16, 185, 129, 0.3);
+  }
+
+  .verdict-foul {
+    background: rgba(244, 63, 94, 0.15);
+    color: #fb7185;
+    border: 1px solid rgba(244, 63, 94, 0.3);
+  }
+
+  /* Modals (Custom Nickname / Opponent Picker) */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.7);
+    backdrop-filter: blur(6px);
+    z-index: 200;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+
+  .modal-overlay.show {
+    display: flex;
+  }
+
+  .modal-card {
+    background: rgba(13, 70, 44, 0.95);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 28px;
+    padding: 24px;
+    width: 100%;
+    max-width: 360px;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .modal-title {
+    font-family: var(--font-outfit);
+    font-size: 20px;
+    font-weight: 900;
+    color: #ffffff;
+    text-align: center;
+  }
+
+  .modal-input {
+    background: rgba(0, 0, 0, 0.2);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 14px;
+    padding: 12px;
+    color: #ffffff;
+    font-size: 16px;
+    text-align: center;
+  }
+  .modal-input:focus {
+    border-color: var(--forest-green);
+    outline: none;
+  }
+
+  .modal-btn-row {
+    display: flex;
+    gap: 10px;
+  }
+
+  .modal-btn {
+    flex: 1;
+    font-family: var(--font-outfit);
+    font-weight: 700;
+    font-size: 15px;
+    padding: 12px;
+    border-radius: 12px;
+    border: none;
+    cursor: pointer;
+  }
+
+  .modal-btn.cancel {
+    background: rgba(255, 255, 255, 0.08);
+    color: #e2e8f0;
+  }
+
+  .modal-btn.confirm {
+    background: var(--forest-green);
+    color: #ffffff;
+  }
+
+  /* Opponent options list inside modal */
+  .opponent-list {
+    max-height: 200px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .opponent-item {
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    border-radius: 14px;
+    padding: 12px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .opponent-item:active {
+    background: rgba(255, 255, 255, 0.1);
+  }
+
+  .opponent-avatar {
+    font-size: 20px;
+  }
+
+  .opponent-name {
+    font-weight: 700;
+    color: #ffffff;
+  }
+
+  /* Hidden Helper */
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+  <div class="app-container">
+    <!-- Header / Profile -->
+    <div class="profile-card">
+      <div class="profile-info">
+        <div class="profile-avatar" id="avatar">🎮</div>
+        <div class="profile-details">
+          <span class="profile-subtitle">Seu Painel</span>
+          <div class="profile-name-row">
+            <span class="profile-name" id="name">Carregando…</span>
+            <button class="edit-btn" id="editBtn" aria-label="Editar apelido">✏️</button>
+          </div>
+        </div>
+      </div>
+      <div class="profile-seq" id="seq"></div>
+    </div>
+
+    <!-- Active Turn Banner -->
+    <div class="turn-banner hidden" id="turnBanner">⚠️ É a sua vez! Vire e jogue!</div>
+
+    <!-- Gameplay Area (Card Pile Simulations) -->
+    <div class="gameplay-area">
+      <!-- Draw Deck Pile -->
+      <div class="pile-wrapper" id="deckPile">
+        <span class="pile-title">Meu Deck</span>
+        <div class="card-3d-stack" id="deckStack">
+          <!-- Stack layers will be generated dynamically in JS -->
+        </div>
+        <div class="pile-count-hud" id="deckCount">—</div>
+      </div>
+
+      <!-- Discard Pile -->
+      <div class="pile-wrapper discard-pile" id="discardPile">
+        <span class="pile-title">Meu Descarte</span>
+        <div class="card-3d-stack" id="discardStack">
+          <!-- Discard layers generated dynamically -->
+        </div>
+        <div class="pile-count-hud" id="discardCount">0</div>
+      </div>
+    </div>
+
+    <!-- Action Buttons -->
+    <div class="action-deck">
+      <button class="primary-action-btn btn-totem-grab disabled" id="grabBtn">
+        <span>🏆 Peguei o Totem!</span>
+      </button>
+
+      <button class="primary-action-btn btn-foul" id="foulBtn">
+        <span>⚠️ Falsa Pista / Erro</span>
+      </button>
+
+      <button class="solver-trigger" id="solverTrigger">
+        <span>🔍 Verificador de Símbolos</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Sliding Drawer: Dispute Solver -->
+  <div class="drawer" id="solverDrawer">
+    <div class="drawer-header">
+      <div class="drawer-title">🔍 Verificador de Símbolos</div>
+      <button class="drawer-close" id="solverClose">✕</button>
+    </div>
+    
+    <!-- Grid of 12 classic cards -->
+    <div class="grid-container" id="symbolsGrid"></div>
+
+    <!-- Live comparison banner -->
+    <div class="compare-banner" id="compareBanner">
+      <span class="compare-title">Instruções</span>
+      <span class="compare-desc" id="compareText">Selecione duas cartas no catálogo acima para comparar a simetria de seus símbolos.</span>
+      <div class="compare-verdict hidden" id="compareVerdict">VERDICT</div>
+    </div>
+  </div>
+
+  <!-- Modal: Edit Nickname -->
+  <div class="modal-overlay" id="nameModal">
+    <div class="modal-card">
+      <div class="modal-title">Editar Apelido</div>
+      <input type="text" class="modal-input" id="nameInput" maxlength="20" placeholder="Digite seu apelido…" />
+      <div class="modal-btn-row">
+        <button class="modal-btn cancel" id="nameCancel">Cancelar</button>
+        <button class="modal-btn confirm" id="nameConfirm">Salvar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Select Duel Opponent -->
+  <div class="modal-overlay" id="duelModal">
+    <div class="modal-card">
+      <div class="modal-title">Quem perdeu o duelo?</div>
+      <div class="opponent-list" id="opponentList">
+        <!-- Opponents generated dynamically -->
+      </div>
+      <div class="modal-btn-row">
+        <button class="modal-btn cancel" id="duelCancel">Cancelar</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+
+  // 12 Classic Jungle Speed Tricky Card Definitions
+  const CARD_DATA = [
+    { id: 1, name: 'Espiral Horária Verde', group: 'espiral', color: '#10b981', desc: 'Espiral de 4 voltas, sentido horário (fora para dentro).', svg: '<svg viewBox="0 0 200 200"><rect width="180" height="180" x="10" y="10" rx="20" fill="#ffffff" stroke="#10b981" stroke-width="4"/><path d="M 100 30 A 70 70 0 0 1 170 100 A 60 60 0 0 1 110 160 A 50 50 0 0 1 50 110 A 40 40 0 0 1 100 70 A 30 30 0 0 1 130 100 A 20 20 0 0 1 110 120 A 10 10 0 0 1 100 110" fill="none" stroke="#10b981" stroke-width="8" stroke-linecap="round"/></svg>' },
+    { id: 2, name: 'Espiral Anti-Horária Verde', group: 'espiral', color: '#10b981', desc: 'Espiral de 4 voltas, porém no sentido anti-horário.', svg: '<svg viewBox="0 0 200 200"><rect width="180" height="180" x="10" y="10" rx="20" fill="#ffffff" stroke="#10b981" stroke-width="4"/><path d="M 100 30 A 70 70 0 0 0 30 100 A 60 60 0 0 0 90 160 A 50 50 0 0 0 150 110 A 40 40 0 0 0 100 70 A 30 30 0 0 0 70 100 A 20 20 0 0 0 90 120 A 10 10 0 0 0 100 110" fill="none" stroke="#10b981" stroke-width="8" stroke-linecap="round"/></svg>' },
+    { id: 3, name: 'Espiral Horária Amarela', group: 'espiral', color: '#fbbf24', desc: 'Espiral de 5 voltas, sentido horário. Cor diferente.', svg: '<svg viewBox="0 0 200 200"><rect width="180" height="180" x="10" y="10" rx="20" fill="#ffffff" stroke="#fbbf24" stroke-width="4"/><path d="M 100 25 A 75 75 0 0 1 175 100 A 65 65 0 0 1 110 165 A 55 55 0 0 1 45 110 A 45 45 0 0 1 100 65 A 35 35 0 0 1 135 100 A 25 25 0 0 1 110 125 A 15 15 0 0 1 85 100 A 5 5 0 0 1 100 95" fill="none" stroke="#fbbf24" stroke-width="8" stroke-linecap="round"/></svg>' },
+    { id: 4, name: 'Estrela Roxa Aguda (Círculo)', group: 'estrela', color: '#a855f7', desc: 'Estrela de 8 pontas pontiagudas com centro circular.', svg: '<svg viewBox="0 0 200 200"><rect width="180" height="180" x="10" y="10" rx="20" fill="#ffffff" stroke="#a855f7" stroke-width="4"/><path d="M 100 35 L 120 75 L 165 75 L 130 105 L 145 150 L 100 125 L 55 150 L 70 105 L 35 75 L 80 75 Z" fill="#e9d5ff" stroke="#a855f7" stroke-width="8" stroke-linejoin="round"/><circle cx="100" cy="100" r="15" fill="#a855f7"/></svg>' },
+    { id: 5, name: 'Estrela Roxa Aguda (Losango)', group: 'estrela', color: '#a855f7', desc: 'Estrela de 8 pontas pontiagudas com centro em losango.', svg: '<svg viewBox="0 0 200 200"><rect width="180" height="180" x="10" y="10" rx="20" fill="#ffffff" stroke="#a855f7" stroke-width="4"/><path d="M 100 35 L 120 75 L 165 75 L 130 105 L 145 150 L 100 125 L 55 150 L 70 105 L 35 75 L 80 75 Z" fill="#e9d5ff" stroke="#a855f7" stroke-width="8" stroke-linejoin="round"/><path d="M 100 85 L 115 100 L 100 115 L 85 100 Z" fill="#a855f7"/></svg>' },
+    { id: 6, name: 'Estrela Roxa Arredondada', group: 'estrela', color: '#a855f7', desc: 'Estrela com pontas arredondadas e centro circular.', svg: '<svg viewBox="0 0 200 200"><rect width="180" height="180" x="10" y="10" rx="20" fill="#ffffff" stroke="#a855f7" stroke-width="4"/><path d="M 100 35 Q 115 65 140 65 Q 165 65 150 95 Q 165 125 135 125 Q 100 145 100 125 Q 100 145 65 125 Q 35 125 50 95 Q 35 65 60 65 Q 85 65 100 35 Z" fill="#e9d5ff" stroke="#a855f7" stroke-width="8" stroke-linejoin="round"/><circle cx="100" cy="100" r="15" fill="#a855f7"/></svg>' },
+    { id: 7, name: 'Tribal Listras Verticais', group: 'tribal', color: '#3b82f6', desc: 'Moldura quadrada com listras verticais e pontos decorativos.', svg: '<svg viewBox="0 0 200 200"><rect width="180" height="180" x="10" y="10" rx="20" fill="#ffffff" stroke="#3b82f6" stroke-width="4"/><rect width="100" height="100" x="50" y="50" fill="none" stroke="#3b82f6" stroke-width="8"/><line x1="75" y1="50" x2="75" y2="150" stroke="#3b82f6" stroke-width="6"/><line x1="100" y1="50" x2="100" y2="150" stroke="#3b82f6" stroke-width="6"/><line x1="125" y1="50" x2="125" y2="150" stroke="#3b82f6" stroke-width="6"/><circle cx="35" cy="35" r="8" fill="#3b82f6"/><circle cx="165" cy="35" r="8" fill="#3b82f6"/><circle cx="35" cy="165" r="8" fill="#3b82f6"/><circle cx="165" cy="165" r="8" fill="#3b82f6"/></svg>' },
+    { id: 8, name: 'Tribal Listras Horizontais', group: 'tribal', color: '#3b82f6', desc: 'Moldura quadrada idêntica, porém com listras horizontais.', svg: '<svg viewBox="0 0 200 200"><rect width="180" height="180" x="10" y="10" rx="20" fill="#ffffff" stroke="#3b82f6" stroke-width="4"/><rect width="100" height="100" x="50" y="50" fill="none" stroke="#3b82f6" stroke-width="8"/><line x1="50" y1="75" x2="150" y2="75" stroke="#3b82f6" stroke-width="6"/><line x1="50" y1="100" x2="150" y2="100" stroke="#3b82f6" stroke-width="6"/><line x1="50" y1="125" x2="150" y2="125" stroke="#3b82f6" stroke-width="6"/><circle cx="35" cy="35" r="8" fill="#3b82f6"/><circle cx="165" cy="35" r="8" fill="#3b82f6"/><circle cx="35" cy="165" r="8" fill="#3b82f6"/><circle cx="165" cy="165" r="8" fill="#3b82f6"/></svg>' },
+    { id: 9, name: 'Tribal Sem Pontos nos Cantos', group: 'tribal', color: '#3b82f6', desc: 'Moldura de listras verticais, mas sem pontos nos quatro cantos.', svg: '<svg viewBox="0 0 200 200"><rect width="180" height="180" x="10" y="10" rx="20" fill="#ffffff" stroke="#3b82f6" stroke-width="4"/><rect width="100" height="100" x="50" y="50" fill="none" stroke="#3b82f6" stroke-width="8"/><line x1="75" y1="50" x2="75" y2="150" stroke="#3b82f6" stroke-width="6"/><line x1="100" y1="50" x2="100" y2="150" stroke="#3b82f6" stroke-width="6"/><line x1="125" y1="50" x2="125" y2="150" stroke="#3b82f6" stroke-width="6"/></svg>' },
+    { id: 10, name: 'Mancha Cheia 5 Pontas', group: 'mancha', color: '#f97316', desc: 'Mancha de tinta sólida (preenchida) com 5 pontas.', svg: '<svg viewBox="0 0 200 200"><rect width="180" height="180" x="10" y="10" rx="20" fill="#ffffff" stroke="#f97316" stroke-width="4"/><path d="M 100 40 Q 115 80 150 70 Q 125 100 140 140 Q 100 120 60 140 Q 75 100 50 70 Q 85 80 100 40 Z" fill="#f97316" stroke="#f97316" stroke-width="4"/></svg>' },
+    { id: 11, name: 'Mancha Vazia 5 Pontas', group: 'mancha', color: '#f97316', desc: 'Contorno de mancha com 5 pontas, sem preenchimento.', svg: '<svg viewBox="0 0 200 200"><rect width="180" height="180" x="10" y="10" rx="20" fill="#ffffff" stroke="#f97316" stroke-width="4"/><path d="M 100 40 Q 115 80 150 70 Q 125 100 140 140 Q 100 120 60 140 Q 75 100 50 70 Q 85 80 100 40 Z" fill="none" stroke="#f97316" stroke-width="8" stroke-linejoin="round"/></svg>' },
+    { id: 12, name: 'Mancha Cheia 6 Pontas', group: 'mancha', color: '#f97316', desc: 'Mancha de tinta sólida com 6 pontas simétricas.', svg: '<svg viewBox="0 0 200 200"><rect width="180" height="180" x="10" y="10" rx="20" fill="#ffffff" stroke="#f97316" stroke-width="4"/><path d="M 100 40 Q 110 80 150 60 Q 125 100 155 135 Q 105 115 100 160 Q 95 115 45 135 Q 75 100 50 60 Q 90 80 100 40 Z" fill="#f97316" stroke="#f97316" stroke-width="4"/></svg>' },
+  ];
+
+  // UI elements
+  const els = {
+    avatar: $('avatar'), name: $('name'), seq: $('seq'),
+    deckCount: $('deckCount'), discardCount: $('discardCount'),
+    deckStack: $('deckStack'), discardStack: $('discardStack'),
+    grabBtn: $('grabBtn'), foulBtn: $('foulBtn'),
+    solverTrigger: $('solverTrigger'), solverDrawer: $('solverDrawer'), solverClose: $('solverClose'),
+    symbolsGrid: $('symbolsGrid'), compareBanner: $('compareBanner'), compareText: $('compareText'), compareVerdict: $('compareVerdict'),
+    nameModal: $('nameModal'), nameInput: $('nameInput'), nameCancel: $('nameCancel'), nameConfirm: $('nameConfirm'), editBtn: $('editBtn'),
+    duelModal: $('duelModal'), opponentList: $('opponentList'), duelCancel: $('duelCancel'),
+    turnBanner: $('turnBanner'),
+  };
+
+  const PHASE = { LOBBY: 'lobby', RUNNING: 'running', ENDED: 'ended' };
+  const EVENT_TYPE = { COLOR_MATCH: 'COLOR_MATCH', FAST_GRAB: 'FAST_GRAB', ALL_FLIP: 'ALL_FLIP' };
+
+  let me = { id: localStorage.getItem('jungle_speed_player_id') || null, name: '', emoji: '', seq: 0 };
+  let gameState = { phase: PHASE.LOBBY, isMetronomeRunning: false, activeEvent: null, activePlayerId: null, totemCenterPile: 0, players: [] };
+  let selectedSymbols = [];
+  let audioCtx = null;
+  let wakeLock = null;
+
+  // Sound Synthesizer via Web Audio API
+  function initAudio() {
+    if (audioCtx) return;
+    try {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    } catch (e) {
+      console.error('AudioContext not supported');
+    }
+  }
+
+  function playSound(type) {
+    if (!audioCtx) return;
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    
+    const now = audioCtx.currentTime;
+    
+    if (type === 'tick') {
+      // Crisp percussive click for metronome/turn
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(800, now);
+      osc.frequency.exponentialRampToValueAtTime(100, now + 0.08);
+      gain.gain.setValueAtTime(0.15, now);
+      gain.gain.exponentialRampToValueAtTime(0.01, now + 0.08);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.09);
+    } 
+    else if (type === 'your_turn') {
+      // Resonant double click
+      playSound('tick');
+      setTimeout(() => playSound('tick'), 120);
+    }
+    else if (type === 'buzz') {
+      // Low sawtooth error sound
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(120, now);
+      osc.frequency.linearRampToValueAtTime(80, now + 0.4);
+      gain.gain.setValueAtTime(0.3, now);
+      gain.gain.exponentialRampToValueAtTime(0.01, now + 0.4);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.41);
+    }
+    else if (type === 'fanfare') {
+      // Beautiful retro win chords
+      const freqs = [330, 392, 523, 659];
+      freqs.forEach((f, index) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(f, now + index * 0.08);
+        gain.gain.setValueAtTime(0.1, now + index * 0.08);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now + index * 0.08);
+        osc.stop(now + 0.45);
+      });
+    }
+  }
+
+  // Screen Wake Lock to keep phone screen awake
+  async function requestWakeLock() {
+    try {
+      if ('wakeLock' in navigator) {
+        wakeLock = await navigator.wakeLock.request('screen');
+      }
+    } catch (err) {
+      console.warn('Wake Lock request failed:', err);
+    }
+  }
+
+  document.addEventListener('visibilitychange', () => {
+    if (wakeLock !== null && document.visibilityState === 'visible') {
+      requestWakeLock();
+    }
+  });
+
+  // Identity Registration
+  async function join() {
+    try {
+      if (me.id) {
+        const r = await fetch('/state?id=' + encodeURIComponent(me.id));
+        const s = await r.json();
+        if (s.known) {
+          setIdentity(s);
+          applyState(s);
+          return;
+        }
+      }
+      const r = await fetch('/join', { method: 'POST' });
+      const s = await r.json();
+      setIdentity(s);
+    } catch (e) {
+      console.error('Error joining server', e);
+    }
+  }
+
+  function setIdentity(s) {
+    if (s.id) {
+      me.id = s.id;
+      localStorage.setItem('jungle_speed_player_id', s.id);
+    }
+    me.name = s.name || me.name;
+    me.emoji = s.emoji || me.emoji;
+    me.seq = s.seq || me.seq;
+    els.avatar.textContent = me.emoji || '🎮';
+    els.name.textContent = me.name || 'Jogador';
+    els.seq.textContent = me.seq ? ('#' + me.seq) : '';
+  }
+
+  // State Management
+  function applyState(s) {
+    if (!s) return;
+    const oldPhase = gameState.phase;
+    const oldActiveId = gameState.activePlayerId;
+
+    gameState = s;
+
+    // Check phase changes for sounds
+    if (oldPhase !== PHASE.ENDED && s.phase === PHASE.ENDED && s.winner) {
+      if (s.winner.id === me.id) {
+        playSound('fanfare');
+      }
+    }
+
+    // Check active turn changes
+    const wasMyTurn = (oldActiveId === me.id);
+    const isMyTurn = (s.activePlayerId === me.id);
+    if (!wasMyTurn && isMyTurn && s.phase === PHASE.RUNNING) {
+      playSound('your_turn');
+      if (navigator.vibrate) navigator.vibrate([80, 80, 80]);
+    }
+
+    render();
+  }
+
+  async function pollState() {
+    try {
+      const r = await fetch('/state?id=' + encodeURIComponent(me.id || ''));
+      applyState(await r.json());
+    } catch (e) {}
+  }
+
+  // Network loops
+  function loop() {
+    pollState();
+    setTimeout(loop, gameState.phase === PHASE.RUNNING ? 1000 : 2500);
+  }
+
+  // Visual Renderer
+  function render() {
+    const isMyTurn = (gameState.activePlayerId === me.id);
+    const p = gameState.players.find(x => x.id === me.id);
+    
+    if (p) {
+      els.deckCount.textContent = p.cards;
+      els.discardCount.textContent = p.discardPile;
+
+      // Render 3D Deck Pile layers (visually shrinks)
+      els.deckStack.innerHTML = '';
+      const layers = Math.min(8, Math.ceil(p.cards / 3));
+      for (let i = 0; i < layers; i++) {
+        const layer = document.createElement('div');
+        layer.className = 'card-layer';
+        layer.style.transform = `translateY(${-i * 4}px) translateZ(${i}px)`;
+        layer.style.zIndex = i;
+        els.deckStack.appendChild(layer);
+      }
+
+      // Render Discard layers
+      els.discardStack.innerHTML = '';
+      const discLayers = Math.min(6, Math.ceil(p.discardPile / 2));
+      for (let i = 0; i < discLayers; i++) {
+        const layer = document.createElement('div');
+        layer.className = 'card-layer';
+        layer.style.transform = `translateY(${-i * 4}px) rotate(${i * 2 - 3}deg)`;
+        layer.style.zIndex = i;
+        els.discardStack.appendChild(layer);
+      }
+
+      // Turn Active Highlights
+      if (isMyTurn && gameState.phase === PHASE.RUNNING && p.cards > 0) {
+        $('deckPile').classList.add('active-turn');
+        els.turnBanner.classList.remove('hidden');
+      } else {
+        $('deckPile').classList.remove('active-turn');
+        els.turnBanner.classList.add('hidden');
+      }
+    }
+
+    // Grab Totem button state & styling
+    els.grabBtn.classList.remove('disabled');
+    if (gameState.phase !== PHASE.RUNNING) {
+      els.grabBtn.classList.add('disabled');
+    }
+
+    if (gameState.activeEvent === EVENT_TYPE.FAST_GRAB) {
+      els.grabBtn.classList.add('inside-arrows-active');
+      els.grabBtn.querySelector('span').textContent = '⚡ PEGUEI O TOTEM AGORA!';
+    } else {
+      els.grabBtn.classList.remove('inside-arrows-active');
+      els.grabBtn.querySelector('span').textContent = '🏆 Peguei o Totem!';
+    }
+
+    if (gameState.phase === PHASE.ENDED) {
+      els.grabBtn.classList.add('disabled');
+      els.foulBtn.classList.add('disabled');
+    } else {
+      els.foulBtn.classList.remove('disabled');
+    }
+  }
+
+  // Interactivity Actions
+  els.editBtn.addEventListener('click', () => {
+    initAudio();
+    els.nameInput.value = me.name;
+    els.nameModal.classList.add('show');
+  });
+
+  els.nameCancel.addEventListener('click', () => els.nameModal.classList.remove('show'));
+  
+  els.nameConfirm.addEventListener('click', async () => {
+    const val = els.nameInput.value.trim();
+    if (!val) return;
+    try {
+      const r = await fetch('/rename', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: me.id, name: val }),
+      });
+      if (r.ok) {
+        setIdentity(await r.json());
+        els.nameModal.classList.remove('show');
+      }
+    } catch (e) {}
+  });
+
+  // Grab Totem trigger
+  els.grabBtn.addEventListener('click', () => {
+    initAudio();
+    requestWakeLock();
+    if (gameState.activeEvent === EVENT_TYPE.FAST_GRAB) {
+      // Direct speed grab resolve
+      fetch('/duel/inside-grab', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ winnerId: me.id }),
+      });
+    } else {
+      // Bring up opponent list modal
+      els.opponentList.innerHTML = '';
+      const otherPlayers = gameState.players.filter(p => p.id !== me.id);
+      
+      if (otherPlayers.length === 0) {
+        // No other players joined yet
+        const empty = document.createElement('div');
+        empty.style.textAlign = 'center';
+        empty.style.color = '#a7f3d0';
+        empty.style.padding = '12px';
+        empty.textContent = 'Aguarde outros jogadores entrarem!';
+        els.opponentList.appendChild(empty);
+      } else {
+        otherPlayers.forEach(p => {
+          const item = document.createElement('div');
+          item.className = 'opponent-item';
+          item.innerHTML = `
+            <div class="opponent-avatar">${p.emoji}</div>
+            <div class="opponent-name">${p.name} #${p.seq}</div>
+          `;
+          item.addEventListener('click', () => {
+            fetch('/duel/resolve', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ winnerId: me.id, loserId: p.id }),
+            });
+            els.duelModal.classList.remove('show');
+          });
+          els.opponentList.appendChild(item);
+        });
+      }
+      els.duelModal.classList.add('show');
+    }
+  });
+
+  els.duelCancel.addEventListener('click', () => els.duelModal.classList.remove('show'));
+
+  // Foul Trigger
+  els.foulBtn.addEventListener('click', async () => {
+    initAudio();
+    playSound('buzz');
+    if (navigator.vibrate) navigator.vibrate([150, 100, 150]);
+    try {
+      await fetch('/duel/foul', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ fouledId: me.id }),
+      });
+    } catch (e) {}
+  });
+
+  // Dispute Solver Drawer UI
+  els.solverTrigger.addEventListener('click', () => {
+    initAudio();
+    els.solverDrawer.classList.add('open');
+  });
+
+  els.solverClose.addEventListener('click', () => {
+    els.solverDrawer.classList.remove('open');
+    clearSolverSelection();
+  });
+
+  function clearSolverSelection() {
+    selectedSymbols = [];
+    document.querySelectorAll('.symbol-card').forEach(c => c.classList.remove('selected'));
+    els.compareText.textContent = 'Selecione duas cartas no catálogo acima para comparar a simetria de seus símbolos.';
+    els.compareVerdict.classList.add('hidden');
+    els.compareBanner.style.border = '1px solid rgba(255, 255, 255, 0.08)';
+  }
+
+  // Populate Dispute Solver Grid
+  CARD_DATA.forEach(c => {
+    const card = document.createElement('div');
+    card.className = 'symbol-card';
+    card.innerHTML = c.svg;
+    card.addEventListener('click', () => {
+      playSound('tick');
+      if (card.classList.contains('selected')) {
+        card.classList.remove('selected');
+        selectedSymbols = selectedSymbols.filter(id => id !== c.id);
+      } else {
+        if (selectedSymbols.length >= 2) {
+          // Deselect the oldest one
+          const oldestId = selectedSymbols.shift();
+          const cards = document.querySelectorAll('.symbol-card');
+          const oldestIndex = CARD_DATA.findIndex(x => x.id === oldestId);
+          if (oldestIndex !== -1) cards[oldestIndex].classList.remove('selected');
+        }
+        card.classList.add('selected');
+        selectedSymbols.push(c.id);
+      }
+      resolveComparison();
+    });
+    els.symbolsGrid.appendChild(card);
+  });
+
+  // Compare Logic
+  function resolveComparison() {
+    if (selectedSymbols.length < 2) {
+      els.compareVerdict.classList.add('hidden');
+      if (selectedSymbols.length === 1) {
+        const c = CARD_DATA.find(x => x.id === selectedSymbols[0]);
+        els.compareText.textContent = `Você selecionou: "${c.name}". Escolha outra carta para comparar.`;
+      } else {
+        els.compareText.textContent = 'Selecione duas cartas no catálogo acima para comparar a simetria de seus símbolos.';
+      }
+      return;
+    }
+
+    const id1 = selectedSymbols[0];
+    const id2 = selectedSymbols[1];
+    const c1 = CARD_DATA.find(x => x.id === id1);
+    const c2 = CARD_DATA.find(x => x.id === id2);
+
+    let match = false;
+    let feedback = '';
+
+    if (id1 === id2) {
+      match = true;
+      feedback = 'Você selecionou a mesma carta! Símbolos idênticos combinam perfeitamente!';
+    } else if (c1.group !== c2.group) {
+      match = false;
+      feedback = `ERREI! Símbolos de famílias totalmente diferentes (${c1.group.toUpperCase()} vs ${c2.group.toUpperCase()}). Não há duelo!`;
+    } else {
+      // Tricky groups
+      if (c1.group === 'espiral') {
+        if (id1 + id2 === 3) { // 1 & 2
+          feedback = 'FALSA PISTA! Ambas têm 4 voltas, mas a Verde 1 gira no sentido HORÁRIO e a Verde 2 gira no sentido ANTI-HORÁRIO! Não combinam!';
+        } else if (id1 + id2 === 4) { // 1 & 3
+          feedback = 'FALSA PISTA! Uma tem 4 voltas (Verde) e a outra tem 5 voltas (Amarela)! As cores também divergem!';
+        } else {
+          feedback = 'FALSA PISTA! As espirais diferem em voltas e direção de rotação.';
+        }
+      } 
+      else if (c1.group === 'estrela') {
+        if (id1 + id2 === 9) { // 4 & 5
+          feedback = 'FALSA PISTA SUTIL! Ambas têm pontas agudas, mas a Carta 4 tem um CÍRCULO no centro e a Carta 5 tem um LOSANGO!';
+        } else if (id1 + id2 === 10) { // 4 & 6
+          feedback = 'FALSA PISTA CLÁSSICA! Ambas têm centro circular, mas a Carta 4 tem pontas AGUDAS (pontiagudas) e a Carta 6 tem pontas ARREDONDADAS!';
+        } else {
+          feedback = 'FALSA PISTA! As estrelas têm pontas e centros decorativos diferentes.';
+        }
+      }
+      else if (c1.group === 'tribal') {
+        if (id1 + id2 === 15) { // 7 & 8
+          feedback = 'FALSA PISTA! Uma possui listras VERTICAIS e a outra listras HORIZONTAIS! Não combinam de jeito nenhum.';
+        } else if (id1 + id2 === 16) { // 7 & 9
+          feedback = 'FALSA PISTA SUTIL! Uma possui pontos decorativos azuis nos quatro cantos da moldura; a outra NÃO possui pontos decorativos!';
+        } else {
+          feedback = 'FALSA PISTA! Molduras diferentes.';
+        }
+      }
+      else if (c1.group === 'mancha') {
+        if (id1 + id2 === 21) { // 10 & 11
+          feedback = 'FALSA PISTA! Uma mancha é sólida (CHEIA) e a outra tem apenas o contorno (VAZIA)! Cuidado com o vacilo!';
+        } else if (id1 + id2 === 22) { // 10 & 12
+          feedback = 'FALSA PISTA! Uma mancha tem 5 pontas e a outra possui 6 pontas! Conte as pontas antes de pegar!';
+        } else {
+          feedback = 'FALSA PISTA! Diferem em preenchimento e pontas.';
+        }
+      }
+    }
+
+    els.compareVerdict.classList.remove('hidden');
+    if (match) {
+      els.compareVerdict.className = 'compare-verdict verdict-match';
+      els.compareVerdict.textContent = '✅ É MATCH LEGÍTIMO!';
+      els.compareText.textContent = feedback;
+      els.compareBanner.style.borderColor = '#10b981';
+    } else {
+      els.compareVerdict.className = 'compare-verdict verdict-foul';
+      els.compareVerdict.textContent = '❌ MISTAKE / FALSA PISTA!';
+      els.compareText.textContent = feedback;
+      els.compareBanner.style.borderColor = '#f43f5e';
+      playSound('buzz');
+    }
+  }
+
+  // Boot
+  (async () => {
+    await join();
+    render();
+    loop();
+  })();
+})();
+</script>
+</body>
+</html>
